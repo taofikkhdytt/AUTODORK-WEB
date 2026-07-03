@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h4>Manajemen User</h4>
+        <small style="color:#7aa2c8;">Kelola akun tim CSIRT</small>
+    </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<!-- Tambah User -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="mb-0">Tambah User Baru</h6>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="/users/add" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" placeholder="Masukkan username" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Masukkan password" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Role</label>
+                <select name="role" class="form-control">
+                    <option value="analyst">Analyst</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-person-plus me-1"></i> Tambah
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Daftar User -->
+<div class="card">
+    <div class="card-header">
+        <h6 class="mb-0">Daftar User</h6>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Dibuat</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in all_users %}
+                <tr>
+                    <td class="text-muted">{{ u.id }}</td>
+                    <td>
+                        {{ u.username }}
+                        {% if u.id == current_user.id %}
+                        <span class="badge bg-primary ms-1" style="font-size:0.65rem;">Anda</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge bg-danger">Admin</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Analyst</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:#7aa2c8; font-size:0.82rem;">{{ u.created_at.strftime('%d/%m/%Y') }}</td>
+                    <td>
+                        {% if current_user.role == 'admin' %}
+                        <div class="d-flex gap-2">
+                            <!-- Ganti Password -->
+                            <button class="btn btn-sm btn-outline-warning"
+                                onclick="document.getElementById('modal-pw-{{ u.id }}').style.display='flex'">
+                                <i class="bi bi-key"></i>
+                            </button>
+                            <!-- Hapus -->
+                            {% if u.id != current_user.id %}
+                            <button class="btn btn-sm btn-outline-danger"
+                                onclick="document.getElementById('modal-del-{{ u.id }}').style.display='flex'">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Ganti Password -->
+{% for u in all_users %}
+<div id="modal-pw-{{ u.id }}" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+    <div class="card" style="width:400px;">
+        <div class="card-header d-flex justify-content-between">
+            <h6 class="mb-0">Ganti Password — {{ u.username }}</h6>
+            <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('modal-pw-{{ u.id }}').style.display='none'">X</button>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="/users/change-password/{{ u.id }}">
+                <div class="mb-3">
+                    <label class="form-label">Password Baru</label>
+                    <input type="password" name="new_password" class="form-control" placeholder="Masukkan password baru" required>
+                </div>
+                <button type="submit" class="btn btn-warning w-100">Simpan Password</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Hapus -->
+<div id="modal-del-{{ u.id }}" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+    <div class="card" style="width:400px;">
+        <div class="card-header d-flex justify-content-between">
+            <h6 class="mb-0">Hapus User</h6>
+            <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('modal-del-{{ u.id }}').style.display='none'">X</button>
+        </div>
+        <div class="card-body text-center">
+            <p>Yakin ingin hapus user <strong>{{ u.username }}</strong>?</p>
+            <div class="d-flex gap-2 justify-content-center">
+                <form method="POST" action="/users/delete/{{ u.id }}">
+                    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                </form>
+                <button class="btn btn-secondary" onclick="document.getElementById('modal-del-{{ u.id }}').style.display='none'">Batal</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% endblock %}

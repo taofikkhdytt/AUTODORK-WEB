@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="login-box">
+        <div class="login-header">
+            <img src="/static/logo_csirt.png" alt="CSIRT" class="kali-logo-login">
+            <h4>AUTODORK</h4>
+            <p>JatengProv-CSIRT</p>
+        </div>
+        <div class="login-body">
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="Masukkan username" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Masukkan password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-box-arrow-in-right me-2"></i> Login
+                </button>
+            </form>
+        </div>
+</div>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h4>Domain Manager</h4>
+        <small style="color:#7aa2c8;">Kelola domain dan label monitoring</small>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Kolom Kiri: Label Manager -->
+    <div class="col-md-3">
+        <!-- Buat Label -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">Buat Label</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/labels/add">
+                    <div class="mb-2">
+                        <input type="text" name="name" class="form-control form-control-sm"
+                            placeholder="Nama label..." required>
+                    </div>
+                    <div class="mb-3 d-flex align-items-center gap-2">
+                        <label class="form-label mb-0" style="font-size:0.8rem;">Warna:</label>
+                        <input type="color" name="color" value="#3b82f6"
+                            style="width:40px; height:30px; border:none; background:none; cursor:pointer;">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-plus-circle me-1"></i> Buat Label
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Daftar Label -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Filter Label</h6>
+            </div>
+            <div class="card-body p-2">
+                <a href="/domains" class="d-block p-2 rounded mb-1 text-decoration-none
+                    {% if active_label == 'ALL' %}" style="background:#1e3a5f; color:#fff;">
+                    {% else %}" style="color:#7aa2c8;">
+                    {% endif %}
+                    <i class="bi bi-grid me-2"></i> Semua Domain
+                    <span class="badge bg-secondary float-end">{{ domains|length if active_label == 'ALL' else '' }}</span>
+                </a>
+                {% for label in labels %}
+                <div class="d-flex align-items-center justify-content-between p-2 rounded mb-1
+                    {% if active_label == label.name %}" style="background:#1e3a5f20; border:1px solid {{ label.color }};">
+                    {% else %}" style="border:1px solid transparent;">
+                    {% endif %}
+                    <a href="/domains?label={{ label.name }}" class="text-decoration-none flex-grow-1">
+                        <span class="badge me-1" style="background:{{ label.color }};">{{ label.name }}</span>
+                        <span style="color:#7aa2c8; font-size:0.75rem;">{{ label.domains|length }}</span>
+                    </a>
+                    <form method="POST" action="/labels/delete/{{ label.id }}"
+                        onsubmit="return confirm('Hapus label {{ label.name }}?')">
+                        <button type="submit" class="btn btn-sm" style="color:#dc2626; background:none; border:none; padding:0;">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Kolom Kanan: Domain List -->
+    <div class="col-md-9">
+        <!-- Tambah Domain -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">Tambah Domain</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/domains/add">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <input type="text" name="domain" class="form-control form-control-sm"
+                                placeholder="contoh: jatengprov.go.id" required>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="description" class="form-control form-control-sm"
+                                placeholder="Keterangan (opsional)">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="labels" multiple class="form-control form-control-sm"
+                                style="height:32px;">
+                                {% for label in labels %}
+                                <option value="{{ label.id }}">{{ label.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Daftar Domain -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    {% if active_label == 'ALL' %}
+                    Semua Domain ({{ domains|length }})
+                    {% else %}
+                    Domain — <span style="color:#3b82f6;">{{ active_label }}</span> ({{ domains|length }})
+                    {% endif %}
+                </h6>
+                <input type="text" id="searchDomain" class="form-control form-control-sm"
+                    style="width:200px;" placeholder="Cari domain..."
+                    onkeyup="searchDomains()">
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0" id="domainTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Domain</th>
+                            <th>Keterangan</th>
+                            <th>Label</th>
+                            <th>Ditambah</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in domains %}
+                        <tr class="domain-row">
+                            <td class="text-muted">{{ loop.index }}</td>
+                            <td>
+                                <strong style="color:#38bdf8;">{{ d.domain }}</strong>
+                            </td>
+                            <td style="color:#7aa2c8; font-size:0.82rem;">
+                                {{ d.description or '-' }}
+                            </td>
+                            <td>
+                                {% for label in d.labels %}
+                                <span class="badge me-1" style="background:{{ label.color }};">
+                                    {{ label.name }}
+                                </span>
+                                {% endfor %}
+                            </td>
+                            <td style="color:#7aa2c8; font-size:0.82rem;">
+                                {{ d.added_by }}<br>
+                                <small>{{ d.created_at.strftime('%d/%m/%Y') }}</small>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <!-- Scan langsung -->
+                                    <a href="/scan?domain={{ d.domain }}"
+                                        class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-search"></i>
+                                    </a>
+                                    <!-- Edit label -->
+                                    <button class="btn btn-sm btn-outline-warning"
+                                        onclick="openEdit({{ d.id }}, '{{ d.description }}', [{{ d.labels|map(attribute='id')|join(',') }}])">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <!-- Hapus -->
+                                    <form method="POST" action="/domains/delete/{{ d.id }}"
+                                        onsubmit="return confirm('Hapus domain {{ d.domain }}?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4" style="color:#7aa2c8;">
+                                Belum ada domain. Tambah domain di atas!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Domain -->
+<div id="modalEdit" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+    <div class="card" style="width:500px;">
+        <div class="card-header d-flex justify-content-between">
+            <h6 class="mb-0">Edit Domain</h6>
+            <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('modalEdit').style.display='none'">X</button>
+        </div>
+        <div class="card-body">
+            <form method="POST" id="editForm">
+                <div class="mb-3">
+                    <label class="form-label">Keterangan</label>
+                    <input type="text" name="description" id="editDesc" class="form-control" placeholder="Keterangan domain">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Label</label>
+                    <select name="labels" multiple class="form-control" style="height:120px;">
+                        {% for label in labels %}
+                        <option value="{{ label.id }}" class="label-option" data-id="{{ label.id }}">
+                            {{ label.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small style="color:#7aa2c8;">Tahan Ctrl untuk pilih lebih dari satu</small>
+                </div>
+                <button type="submit" class="btn btn-warning w-100">Simpan Perubahan</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function searchDomains() {
+    const search = document.getElementById('searchDomain').value.toLowerCase();
+    document.querySelectorAll('.domain-row').forEach(row => {
+        const domain = row.querySelector('strong').innerText.toLowerCase();
+        row.style.display = domain.includes(search) ? '' : 'none';
+    });
+}
+
+function openEdit(domainId, description, labelIds) {
+    document.getElementById('editForm').action = '/domains/edit/' + domainId;
+    document.getElementById('editDesc').value = description;
+
+    document.querySelectorAll('.label-option').forEach(opt => {
+        opt.selected = labelIds.includes(parseInt(opt.dataset.id));
+    });
+
+    document.getElementById('modalEdit').style.display = 'flex';
+}
+</script>
+{% endblock %}

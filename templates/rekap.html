@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h4>Rekapitulasi per OPD</h4>
+        <small style="color:#7aa2c8;">Ringkasan temuan berdasarkan OPD/instansi</small>
+    </div>
+</div>
+
+<!-- Summary total -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#3b82f6;">{{ opd_list|length }}</div>
+            <div class="stat-label">Total OPD</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#dc2626;">{{ opd_list|sum(attribute='total_critical') }}</div>
+            <div class="stat-label">Total Critical</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#d97706;">{{ opd_list|sum(attribute='total_findings') }}</div>
+            <div class="stat-label">Total Temuan</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#16a34a;">{{ opd_list|sum(attribute='total_scan') }}</div>
+            <div class="stat-label">Total Scan</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" id="searchOpd" class="form-control form-control-sm"
+                    placeholder="Cari OPD..." onkeyup="filterOpd()">
+            </div>
+            <div class="col-md-3">
+                <select id="filterKriteria" class="form-control form-control-sm" onchange="filterOpd()">
+                    <option value="ALL">Semua OPD</option>
+                    <option value="critical">Ada Critical</option>
+                    <option value="clean">Bersih</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilter()">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Rekap -->
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-dark table-hover mb-0" id="opdTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>OPD</th>
+                    <th>Domain</th>
+                    <th>Critical</th>
+                    <th>High</th>
+                    <th>Medium</th>
+                    <th>Low</th>
+                    <th>Total</th>
+                    <th>Scan</th>
+                    <th>Terakhir Scan</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for opd in opd_list %}
+                <tr class="opd-row" data-opd="{{ opd.opd }}" data-critical="{{ opd.total_critical }}">
+                    <td class="text-muted">{{ loop.index }}</td>
+                    <td>
+                        <span class="badge" style="background:#1e3a5f; color:#38bdf8; font-size:0.85rem;">
+                            {{ opd.opd }}
+                        </span>
+                    </td>
+                    <td style="font-size:0.78rem; color:#7aa2c8;">
+                        {% for domain in opd.domains %}
+                        <div>{{ domain }}</div>
+                        {% endfor %}
+                    </td>
+                    <td><span class="badge badge-critical">{{ opd.total_critical }}</span></td>
+                    <td><span class="badge badge-high">{{ opd.total_high }}</span></td>
+                    <td><span class="badge badge-medium">{{ opd.total_medium }}</span></td>
+                    <td><span class="badge badge-low">{{ opd.total_low }}</span></td>
+                    <td><strong>{{ opd.total_findings }}</strong></td>
+                    <td>{{ opd.total_scan }}x</td>
+                    <td style="color:#7aa2c8; font-size:0.82rem;">
+                        {{ opd.last_scan.strftime('%d/%m/%Y %H:%M') if opd.last_scan else '-' }}
+                    </td>
+                    <td>
+                        <a href="/history?opd={{ opd.opd }}"
+                            class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-clock-history"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="11" class="text-center py-4" style="color:#7aa2c8;">
+                        Belum ada data rekapitulasi
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterOpd() {
+    const search = document.getElementById('searchOpd').value.toLowerCase();
+    const kriteria = document.getElementById('filterKriteria').value;
+
+    document.querySelectorAll('.opd-row').forEach(row => {
+        const opd = row.dataset.opd.toLowerCase();
+        const critical = parseInt(row.dataset.critical);
+
+        const matchSearch = opd.includes(search);
+        const matchKriteria = kriteria === 'ALL' ||
+            (kriteria === 'critical' && critical > 0) ||
+            (kriteria === 'clean' && critical === 0);
+
+        row.style.display = matchSearch && matchKriteria ? '' : 'none';
+    });
+}
+
+function resetFilter() {
+    document.getElementById('searchOpd').value = '';
+    document.getElementById('filterKriteria').value = 'ALL';
+    filterOpd();
+}
+</script>
+{% endblock %}

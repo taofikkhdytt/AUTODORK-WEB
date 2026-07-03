@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUTODORK - JatengProv-CSIRT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: linear-gradient(135deg, #0a0f1e 0%, #0d1b2a 40%, #1a1f35 100%);
+    color: #c9d1d9;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+}
+body::before {
+    content: '';
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background-image: url('/static/logo_csirt.png');
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 0;
+}
+.sidebar {
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0d1b2a 0%, #111827 100%);
+    border-right: 1px solid #1e3a5f;
+    width: 250px;
+    position: fixed;
+    z-index: 100;
+}
+.main-content { margin-left: 250px; padding: 30px; position: relative; z-index: 1; }
+.nav-link { color: #8b949e; padding: 8px 12px; transition: all 0.2s; }
+.nav-link:hover { color: #fff; background-color: #1e3a5f; border-radius: 6px; }
+.nav-link.active { color: #fff; background: linear-gradient(90deg, #1e3a5f, #1a4a7a); border-radius: 6px; border-left: 3px solid #3b82f6; }
+.card { background: linear-gradient(135deg, #0f1f35 0%, #111827 100%); border: 1px solid #1e3a5f; border-radius: 12px; }
+.card-header { background: linear-gradient(90deg, #0d1b2a, #111827); border-bottom: 1px solid #1e3a5f; border-radius: 12px 12px 0 0; padding: 14px 18px; }
+.table { color: #c9d1d9; }
+.table thead th { background-color: #0d1b2a; border-color: #1e3a5f; color: #7aa2c8; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.table tbody tr { border-color: #1e3a5f; }
+.table tbody tr:hover { background-color: rgba(30,58,95,0.3); }
+.badge-critical { background-color: #dc2626; }
+.badge-high { background-color: #d97706; color: #000; }
+.badge-medium { background-color: #ca8a04; color: #000; }
+.badge-low { background-color: #16a34a; }
+.brand-title { color: #f0f6fc; font-weight: 700; font-size: 1.1rem; letter-spacing: 1px; }
+.brand-sub { color: #7aa2c8; font-size: 0.72rem; letter-spacing: 0.5px; }
+.form-control { background-color: #0d1b2a; border: 1px solid #1e3a5f; color: #ffffff; border-radius: 8px; }
+.form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+.form-control::placeholder { color: #4a7fa8; opacity: 1; }
+.form-label { color: #7aa2c8; font-size: 0.85rem; }
+.btn-primary { background: linear-gradient(90deg, #1d4ed8, #2563eb); border: none; border-radius: 8px; }
+.btn-primary:hover { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.btn-danger { background: linear-gradient(90deg, #991b1b, #dc2626); border: none; border-radius: 8px; }
+.btn-danger:hover { background: linear-gradient(90deg, #dc2626, #ef4444); }
+.login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; margin-left: 0 !important; }
+.login-box { width: 400px; background: linear-gradient(135deg, #0f1f35, #111827); border: 1px solid #1e3a5f; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.login-header { background: linear-gradient(135deg, #0d1b2a, #1e3a5f); padding: 32px; text-align: center; border-bottom: 1px solid #1e3a5f; }
+.login-header h4 { color: #f0f6fc; font-weight: 700; letter-spacing: 2px; margin: 10px 0 4px; }
+.login-header p { color: #4a7fa8; font-size: 0.8rem; margin: 0; }
+.kali-logo-login { width: 60px; height: 60px; filter: drop-shadow(0 0 10px rgba(59,130,246,0.4)); }
+.login-body { padding: 32px; }
+.stat-card { background: linear-gradient(135deg, #0f1f35, #111827); border: 1px solid #1e3a5f; border-radius: 12px; padding: 24px; text-align: center; transition: all 0.3s; }
+.stat-card:hover { border-color: #3b82f6; transform: translateY(-2px); }
+.stat-number { font-size: 2.2rem; font-weight: 700; }
+.stat-label { color: #4a7fa8; font-size: 0.82rem; margin-top: 4px; }
+
+.stat-label { color: #7aa2c8 !important; font-size: 0.85rem; margin-top: 6px; }
+h4, h5, h6 { color: #f0f6fc !important; }
+small { color: #7aa2c8 !important; }
+p { color: #c9d1d9; }
+.text-muted { color: #7aa2c8 !important; }
+td { color: #c9d1d9 !important; }
+</style>
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <div class="sidebar d-flex flex-column p-3">
+        <div class="mb-4">
+            <div class="brand-title">AUTODORK</div>
+            <div class="brand-sub">JatengProv-CSIRT</div>
+        </div>
+        <ul class="nav flex-column gap-1">
+            <li class="nav-item">
+                <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">
+                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/scan" class="nav-link {% if request.path == '/scan' %}active{% endif %}">
+                    <i class="bi bi-search me-2"></i> Scan Domain
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/history" class="nav-link {% if request.path == '/history' %}active{% endif %}">
+                    <i class="bi bi-clock-history me-2"></i> Riwayat Scan
+                </a>
+            </li>
+
+
+            {% if current_user.role == 'admin' %}
+            <li class="nav-item">
+                <a href="/users" class="nav-link {% if request.path == '/users' %}active{% endif %}">
+                    <i class="bi bi-people me-2"></i> Manajemen User
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+        <div class="mt-auto">
+            <div class="text-muted small mb-2">
+                <i class="bi bi-person-circle me-1"></i> {{ current_user.username }}
+            </div>
+            <div class="mb-2 p-2" style="background:#1e3a5f20; border-radius:8px; border:1px solid #1e3a5f;">
+            <small style="color:#7aa2c8;">
+                <i class="bi bi-shield-check me-1"></i> JatengProv-CSIRT
+            </small>
+        </div>
+        <a href="/logout" class="nav-link text-danger">
+                <i class="bi bi-box-arrow-left me-2"></i> Logout
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if current_user.is_authenticated %}main-content{% else %}d-flex justify-content-center align-items-center{% endif %}" {% if not current_user.is_authenticated %}style="min-height:100vh;"{% endif %}>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show mt-2">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+    <script>const SOCKET_URL = window.location.origin;</script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

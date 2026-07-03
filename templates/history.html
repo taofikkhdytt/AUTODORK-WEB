@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="text-white">Riwayat Scan</h4>
+    <small class="text-muted">Semua history scan domain</small>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Domain</th>
+                    <th>OPD</th>
+                    <th>Oleh</th>
+                    <th>Critical</th>
+                    <th>High</th>
+                    <th>Medium</th>
+                    <th>Low</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Waktu</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans %}
+                <tr class="scan-row" data-domain="{{ scan.domain }}" data-status="{{ scan.status }}" data-critical="{{ scan.critical }}" data-opd="{{ scan.opd or '' }}">
+                    <td class="text-muted">{{ loop.index }}</td>
+                    <td><a href="/detail/{{ scan.id }}" class="text-info">{{ scan.domain }}</a></td>
+                    <td><span class="badge" style="background:#1e3a5f; color:#38bdf8; font-size:0.75rem;">{{ scan.opd or "-" }}</span></td>
+                    <td>{{ scan.scanned_by }}</td>
+                    <td><span class="badge badge-critical">{{ scan.critical }}</span></td>
+                    <td><span class="badge badge-high">{{ scan.high }}</span></td>
+                    <td><span class="badge badge-medium">{{ scan.medium }}</span></td>
+                    <td><span class="badge badge-low">{{ scan.low }}</span></td>
+                    <td>{{ scan.total_findings }}</td>
+                    <td>
+                        {% if scan.status == 'done' %}
+                            <span class="badge bg-success">Done</span>
+                        {% elif scan.status == 'running' %}
+                            <span class="badge bg-warning text-dark">Running</span>
+                        {% else %}
+                            <span class="badge bg-danger">Error</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ scan.started_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                        <a href="/detail/{{ scan.id }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        {% if scan.status == 'done' and scan.result_file %}
+                        <a href="/export/{{ scan.id }}" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-download"></i>
+                        </a>
+                        {% endif %}
+                        <form method="POST" action="/delete/{{ scan.id }}"
+                            onsubmit="return confirm('Hapus scan {{ scan.domain }}? File hasil scan juga akan dihapus!')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="11" class="text-center text-muted py-4">Belum ada riwayat scan</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const severity = document.getElementById('severityFilter').value;
+    const opd = document.getElementById('opdFilter').value.toLowerCase();
+
+    document.querySelectorAll('.scan-row').forEach(row => {
+        const domain = row.dataset.domain.toLowerCase();
+        const rowStatus = row.dataset.status;
+        const critical = parseInt(row.dataset.critical);
+        const rowOpd = row.dataset.opd.toLowerCase();
+
+        const matchSearch = domain.includes(search);
+        const matchStatus = status === 'ALL' || rowStatus === status;
+        const matchSeverity = severity === 'ALL' ||
+            (severity === 'critical' && critical > 0) ||
+            (severity === 'clean' && critical === 0);
+        const matchOpd = opd === '' || rowOpd.includes(opd);
+
+        row.style.display = matchSearch && matchStatus && matchSeverity && matchOpd ? '' : 'none';
+    });
+}
+
+function resetFilter() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = 'ALL';
+    document.getElementById('severityFilter').value = 'ALL';
+    document.getElementById('opdFilter').value = '';
+    filterTable();
+}
+</script>
+{% endblock %}

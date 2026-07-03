@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h4>Detail Scan</h4>
+        <small style="color:#7aa2c8;">{{ scan.domain }} — {{ scan.started_at.strftime('%d/%m/%Y %H:%M') }}</small>
+    </div>
+    <a href="/history" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Kembali
+    </a>
+</div>
+
+<!-- Summary Severity -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#dc2626;">{{ scan.critical }}</div>
+            <div class="stat-label">Critical</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#d97706;">{{ scan.high }}</div>
+            <div class="stat-label">High</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#ca8a04;">{{ scan.medium }}</div>
+            <div class="stat-label">Medium</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-number" style="color:#16a34a;">{{ scan.low }}</div>
+            <div class="stat-label">Low</div>
+        </div>
+    </div>
+</div>
+
+<!-- Info -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="mb-0">Informasi Scan</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3"><small style="color:#7aa2c8;">Domain</small><div style="color:#e2e8f0; font-weight:500;">{{ scan.domain }}</div></div>
+            <div class="col-md-3"><small style="color:#7aa2c8;">Discan oleh</small><div style="color:#e2e8f0; font-weight:500;">{{ scan.scanned_by }}</div></div>
+            <div class="col-md-3"><small style="color:#7aa2c8;">Waktu mulai</small><div style="color:#e2e8f0; font-weight:500;">{{ scan.started_at.strftime('%d/%m/%Y %H:%M') }}</div></div>
+            <div class="col-md-3"><small style="color:#7aa2c8;">Waktu selesai</small><div style="color:#e2e8f0; font-weight:500;">{{ scan.finished_at.strftime('%d/%m/%Y %H:%M') if scan.finished_at else '-' }}</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Validation Summary -->
+{% set tp_count = results | selectattr('ai_validation', 'defined') | selectattr('ai_validation.verdict', 'equalto', 'TRUE_POSITIVE') | list | length %}
+{% set fp_count = results | selectattr('ai_validation', 'defined') | selectattr('ai_validation.verdict', 'equalto', 'FALSE_POSITIVE') | list | length %}
+{% set unc_count = results | selectattr('ai_validation', 'defined') | selectattr('ai_validation.verdict', 'equalto', 'UNCERTAIN') | list | length %}
+{% set has_ai = (tp_count + fp_count + unc_count) > 0 %}
+
+{% if has_ai %}
+<div class="card mb-3" style="border-color: rgba(99,102,241,0.3); background: rgba(15,23,42,0.8);">
+    <div class="card-body py-3">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <div style="font-size:11px; color:#6366f1; font-weight:600; letter-spacing:1px; text-transform:uppercase;">
+                ✦ AI Validation
+            </div>
+            <div class="d-flex gap-4">
+                <div style="text-align:center;">
+                    <div style="font-size:22px; font-weight:700; color:#f87171; line-height:1;">{{ tp_count }}</div>
+                    <div style="font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">True Positive</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:22px; font-weight:700; color:#4ade80; line-height:1;">{{ fp_count }}</div>
+                    <div style="font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">False Positive</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:22px; font-weight:700; color:#facc15; line-height:1;">{{ unc_count }}</div>
+                    <div style="font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Perlu Review</div>
+                </div>
+            </div>
+            <div class="ms-auto">
+                <span style="font-size:10px; color:#334155; background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.2); padding:3px 10px; border-radius:20px;">
+                    Rule Engine + Claude AI
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-secondary filter-btn active" onclick="filterTable('ALL', 'severity', this)">Semua ({{ results|length }})</button>
+            <button class="btn btn-sm btn-outline-danger filter-btn" onclick="filterTable('CRITICAL', 'severity', this)">Critical ({{ scan.critical }})</button>
+            <button class="btn btn-sm btn-outline-warning filter-btn" onclick="filterTable('HIGH', 'severity', this)">High ({{ scan.high }})</button>
+            <button class="btn btn-sm btn-outline-warning filter-btn" onclick="filterTable('MEDIUM', 'severity', this)">Medium ({{ scan.medium }})</button>
+            <button class="btn btn-sm btn-outline-success filter-btn" onclick="filterTable('LOW', 'severity', this)">Low ({{ scan.low }})</button>
+
+            {% if has_ai %}
+            <div style="width:1px; background:rgba(148,163,184,0.15); margin:0 4px;"></div>
+            <button class="btn btn-sm ai-filter-btn" style="background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.3); color:#f87171;" onclick="filterTable('TRUE_POSITIVE', 'ai', this)">
+                🔴 True Positive ({{ tp_count }})
+            </button>
+            <button class="btn btn-sm ai-filter-btn" style="background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.3); color:#4ade80;" onclick="filterTable('FALSE_POSITIVE', 'ai', this)">
+                🟢 False Positive ({{ fp_count }})
+            </button>
+            <button class="btn btn-sm ai-filter-btn" style="background:rgba(250,204,21,0.15); border:1px solid rgba(250,204,21,0.3); color:#facc15;" onclick="filterTable('UNCERTAIN', 'ai', this)">
+                🟡 Perlu Review ({{ unc_count }})
+            </button>
+            {% endif %}
+
+            {% if scan.result_file %}
+            <div class="ms-auto d-flex gap-2">
+                <a href="/export/{{ scan.id }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-filetype-json me-1"></i> Export JSON
+                </a>
+                <a href="/export-pdf/{{ scan.id }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-filetype-pdf me-1"></i> Export PDF
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Tabel hasil -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0" id="resultTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>URL</th>
+                        <th>Score</th>
+                        <th>Severity</th>
+                        <th>Kategori</th>
+                        {% if has_ai %}<th>AI Validation</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in results %}
+                    {% set badge = 'badge-critical' if r.severity == 'CRITICAL' else ('badge-high' if r.severity == 'HIGH' else ('badge-medium' if r.severity == 'MEDIUM' else 'badge-low')) %}
+                    {% set ai_verdict = r.ai_validation.verdict if r.ai_validation is defined and r.ai_validation else 'NONE' %}
+                    <tr class="result-row" data-severity="{{ r.severity }}" data-ai="{{ ai_verdict }}">
+                        <td class="text-muted">{{ loop.index }}</td>
+                        <td>
+                            <a href="{{ r.url }}" target="_blank" style="color:#38bdf8; font-size:0.82rem;">
+                                {{ r.url[:80] }}{% if r.url|length > 80 %}...{% endif %}
+                            </a>
+                        </td>
+                        <td><strong>{{ r.score }}</strong></td>
+                        <td><span class="badge {{ badge }}">{{ r.severity }}</span></td>
+                        <td style="font-size:0.78rem; color:#7aa2c8;">
+                            {% set cats = r.findings | map(attribute='category') | unique | list %}
+                            {{ cats | join(', ') }}
+                        </td>
+                        {% if has_ai %}
+                        <td>
+                            {% if r.ai_validation is defined and r.ai_validation %}
+                                {% set v = r.ai_validation %}
+                                {% if v.verdict == 'TRUE_POSITIVE' %}
+                                    <span class="ai-badge ai-tp">⚠ True Positive</span>
+                                    {% if v.layer == 'claude_ai' %}<span class="ai-layer">AI</span>{% else %}<span class="ai-layer">Rule</span>{% endif %}
+                                {% elif v.verdict == 'FALSE_POSITIVE' %}
+                                    <span class="ai-badge ai-fp">✓ False Positive</span>
+                                    {% if v.layer == 'claude_ai' %}<span class="ai-layer">AI</span>{% else %}<span class="ai-layer">Rule</span>{% endif %}
+                                {% else %}
+                                    <span class="ai-badge ai-unc">? Perlu Review</span>
+                                {% endif %}
+                                <div class="ai-reason" title="{{ v.reason }}">
+                                    → {{ v.reason[:70] }}{% if v.reason|length > 70 %}...{% endif %}
+                                    <span class="ai-conf">({{ v.confidence }}%)</span>
+                                </div>
+                            {% else %}
+                                <span style="color:#334155; font-size:11px;">—</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="{% if has_ai %}6{% else %}5{% endif %}" class="text-center py-4" style="color:#7aa2c8;">Tidak ada temuan</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.ai-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+.ai-tp  { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+.ai-fp  { background: rgba(74,222,128,0.15);  color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+.ai-unc { background: rgba(250,204,21,0.15);  color: #facc15; border: 1px solid rgba(250,204,21,0.3); }
+.ai-layer {
+    font-size: 9px;
+    background: rgba(148,163,184,0.1);
+    color: #475569;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 3px;
+    vertical-align: middle;
+    border: 1px solid rgba(148,163,184,0.15);
+}
+.ai-reason {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 3px;
+    font-style: italic;
+}
+.ai-conf {
+    color: #334155;
+    font-style: normal;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeFilter = { type: 'severity', value: 'ALL' };
+
+function filterTable(value, type, btn) {
+    activeFilter = { type, value };
+
+    if (type === 'severity') {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    } else {
+        document.querySelectorAll('.ai-filter-btn').forEach(b => {
+            b.style.opacity = '0.5';
+            b.style.fontWeight = 'normal';
+        });
+        btn.style.opacity = '1';
+        btn.style.fontWeight = '600';
+    }
+
+    document.querySelectorAll('.result-row').forEach(row => {
+        const sev = row.dataset.severity;
+        const ai  = row.dataset.ai;
+        let show = true;
+        if (activeFilter.type === 'severity' && activeFilter.value !== 'ALL') {
+            show = (sev === activeFilter.value);
+        } else if (activeFilter.type === 'ai') {
+            show = (ai === activeFilter.value);
+        }
+        row.style.display = show ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

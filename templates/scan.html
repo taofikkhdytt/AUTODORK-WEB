@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+    <h4>Scan Domain</h4>
+    <small style="color:#7aa2c8;">Masukkan domain yang ingin discan</small>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">Konfigurasi Scan</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Domain Target</label>
+                    <input type="text" id="domain" class="form-control" placeholder="contoh: jatengprov.go.id">
+                </div>
+                <button id="btnScan" class="btn btn-danger w-100" onclick="startScan()">
+                    <i class="bi bi-search me-2"></i> Mulai Scan
+                </button>
+            </div>
+        </div>
+
+        <div class="card mb-4" id="progressCard" style="display:none;">
+            <div class="card-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;" role="status"></div>
+                <h6 style="color:#f0f6fc;" id="scanStatusText">Scan sedang berjalan...</h6>
+                <small style="color:#7aa2c8;" id="scanDomainText"></small>
+            </div>
+        </div>
+
+        <div class="card" id="resultCard" style="display:none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Hasil Scan</h6>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-success" onclick="exportResult()">
+                        <i class="bi bi-filetype-json me-1"></i> JSON
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="exportPdf()">
+                        <i class="bi bi-filetype-pdf me-1"></i> PDF
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3" id="summaryBox"></div>
+                <div class="table-responsive" style="max-height:300px;overflow-y:auto;">
+                    <table class="table table-dark table-hover table-sm">
+                        <thead>
+                            <tr><th>URL</th><th>Score</th><th>Severity</th></tr>
+                        </thead>
+                        <tbody id="resultTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Statistik Monitoring</h6></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="stat-card">
+                            <div class="stat-number" style="color:#3b82f6;">{{ total_scans }}</div>
+                            <div class="stat-label">Total Scan</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card">
+                            <div class="stat-number" style="color:#dc2626;">{{ total_critical }}</div>
+                            <div class="stat-label">Total Critical</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card">
+                            <div class="stat-number" style="color:#16a34a;">{{ total_domains }}</div>
+                            <div class="stat-label">Domain Dipantau</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card">
+                            <div class="stat-number" style="color:#d97706;">{{ total_opd }}</div>
+                            <div class="stat-label">Total OPD</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Domain Terakhir Discan</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-dark table-hover mb-0 table-sm">
+                    <thead>
+                        <tr><th>Domain</th><th>Critical</th><th>Status</th><th>Aksi</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in recent_scans %}
+                        <tr>
+                            <td style="color:#38bdf8;font-size:0.82rem;">{{ scan.domain }}</td>
+                            <td><span class="badge badge-critical">{{ scan.critical }}</span></td>
+                            <td>
+                                {% if scan.status == 'done' %}
+                                <span class="badge bg-success" style="font-size:0.65rem;">Done</span>
+                                {% elif scan.status == 'running' %}
+                                <span class="badge bg-warning text-dark" style="font-size:0.65rem;">Running</span>
+                                {% else %}
+                                <span class="badge bg-danger" style="font-size:0.65rem;">Error</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" style="padding:1px 6px;"
+                                    onclick="document.getElementById('domain').value='{{ scan.domain }}'">
+                                    <i class="bi bi-arrow-repeat" style="font-size:0.7rem;"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Panduan Penggunaan</h6></div>
+            <div class="card-body">
+                <div class="mb-2 d-flex gap-2">
+                    <i class="bi bi-1-circle" style="color:#3b82f6;font-size:1.1rem;"></i>
+                    <small style="color:#7aa2c8;">Masukkan domain tanpa <code>https://</code>, contoh: <code>jatengprov.go.id</code></small>
+                </div>
+                <div class="mb-2 d-flex gap-2">
+                    <i class="bi bi-2-circle" style="color:#3b82f6;font-size:1.1rem;"></i>
+                    <small style="color:#7aa2c8;">Klik ikon list untuk pilih domain dari Domain Manager</small>
+                </div>
+                <div class="mb-2 d-flex gap-2">
+                    <i class="bi bi-3-circle" style="color:#3b82f6;font-size:1.1rem;"></i>
+                    <small style="color:#7aa2c8;">Scan berjalan otomatis — tunggu hingga selesai</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <i class="bi bi-4-circle" style="color:#3b82f6;font-size:1.1rem;"></i>
+                    <small style="color:#7aa2c8;">Hasil otomatis terkirim ke Telegram setelah scan selesai</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentScanId = localStorage.getItem('currentScanId') ? parseInt(localStorage.getItem('currentScanId')) : null;
+    const socket = io(SOCKET_URL, {transports: ['websocket', 'polling']});
+    let pollingInterval = null;
+
+    window.onload = function() {
+        // Clear scan lama saat halaman dibuka
+        localStorage.removeItem('currentScanId');
+        currentScanId = null;
+    }
+
+
+
+    function startPolling() {
+        if (pollingInterval) clearInterval(pollingInterval);
+        pollingInterval = setInterval(() => {
+            if (!currentScanId) { clearInterval(pollingInterval); return; }
+            fetch('/api/scan-status/' + currentScanId)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'done') {
+                        clearInterval(pollingInterval);
+                        document.getElementById('progressBar').style.width = '100%';
+                        document.getElementById('progressPercent').innerText = '100%';
+                        document.getElementById('btnScan').disabled = false;
+                        document.getElementById('btnScan').innerHTML = '<i class="bi bi-search me-2"></i> Mulai Scan';
+                        document.getElementById('resultCard').style.display = 'block';
+                        setStageActive('done');
+                        document.getElementById('scanStatusText').innerText = 'Scan selesai! ' + data.total + ' temuan ditemukan.';
+                        document.getElementById('summaryBox').innerHTML =
+                            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#dc2626;font-size:1.5rem;font-weight:700;">'+data.critical+'</div><small style="color:#7aa2c8;">Critical</small></div></div>' +
+                            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#d97706;font-size:1.5rem;font-weight:700;">'+data.high+'</div><small style="color:#7aa2c8;">High</small></div></div>' +
+                            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#ca8a04;font-size:1.5rem;font-weight:700;">'+data.medium+'</div><small style="color:#7aa2c8;">Medium</small></div></div>' +
+                            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#16a34a;font-size:1.5rem;font-weight:700;">'+data.low+'</div><small style="color:#7aa2c8;">Low</small></div></div>';
+                        localStorage.removeItem('currentScanId');
+                    } else if (data.status === 'error') {
+                        clearInterval(pollingInterval);
+                        document.getElementById('scanStatusText').innerText = 'Scan selesai.';
+                        document.getElementById('progressCard').style.display = 'none';
+                        document.getElementById('progressBar').style.width = '100%';
+                        document.getElementById('progressPercent').innerText = '100%';
+                        document.getElementById('btnScan').disabled = false;
+                        document.getElementById('btnScan').innerHTML = '<i class="bi bi-search me-2"></i> Mulai Scan';
+                        localStorage.removeItem('currentScanId');
+                    } else {
+                        // Status masih running - update progress bar pelan
+                        const currentWidth = parseInt(document.getElementById('progressBar').style.width) || 0;
+                        if (currentWidth < 90) {
+                            const newWidth = Math.min(currentWidth + 3, 90);
+                            document.getElementById('progressBar').style.width = newWidth + '%';
+                            document.getElementById('progressPercent').innerText = newWidth + '%';
+                            if (newWidth < 30) setStageActive('dork');
+                            else if (newWidth < 55) setStageActive('crawl');
+                            else setStageActive('inspect');
+                        }
+                        document.getElementById('scanStatusText').innerText = 'Scan sedang berjalan, mohon tunggu...';
+                    }
+                });
+        }, 5000);
+    }
+
+    function startScan() {
+        const domain = document.getElementById('domain').value.trim();
+        if (!domain) { alert('Domain tidak boleh kosong!'); return; }
+
+        document.getElementById('btnScan').disabled = true;
+        document.getElementById('btnScan').innerHTML = '<i class="bi bi-hourglass-split me-2"></i> Scanning...';
+        document.getElementById('progressCard').style.display = 'block';
+        document.getElementById('resultCard').style.display = 'none';
+        document.getElementById('scanStatusText').innerText = 'Scan sedang berjalan...';
+        document.getElementById('scanDomainText').innerText = domain;
+
+        fetch('/scan', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'domain='+encodeURIComponent(domain)+'&bot_token=&chat_id='
+        })
+        .then(res => res.json())
+        .then(data => {
+            currentScanId = data.scan_id;
+            localStorage.setItem('currentScanId', data.scan_id);
+            startPolling();
+        });
+    }
+
+    socket.on('scan_progress', function(data) {
+        if (data.scan_id !== currentScanId) return;
+        document.getElementById('scanStatusText').innerText = data.message;
+    });
+
+    socket.on('scan_done', function(data) {
+        if (data.scan_id !== currentScanId) return;
+        if (pollingInterval) clearInterval(pollingInterval);
+        document.getElementById('btnScan').disabled = false;
+        document.getElementById('btnScan').innerHTML = '<i class="bi bi-search me-2"></i> Mulai Scan';
+        document.getElementById('progressBar').style.width = '100%';
+        document.getElementById('progressPercent').innerText = '100%';
+        document.getElementById('resultCard').style.display = 'block';
+        setStageActive('done');
+        document.getElementById('scanStatusText').innerText = 'Scan selesai! ' + data.total + ' temuan ditemukan.';
+        document.getElementById('summaryBox').innerHTML =
+            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#dc2626;font-size:1.5rem;font-weight:700;">'+data.critical+'</div><small style="color:#7aa2c8;">Critical</small></div></div>' +
+            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#d97706;font-size:1.5rem;font-weight:700;">'+data.high+'</div><small style="color:#7aa2c8;">High</small></div></div>' +
+            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#ca8a04;font-size:1.5rem;font-weight:700;">'+data.medium+'</div><small style="color:#7aa2c8;">Medium</small></div></div>' +
+            '<div class="col-6 col-md-3"><div class="stat-card p-2 text-center"><div style="color:#16a34a;font-size:1.5rem;font-weight:700;">'+data.low+'</div><small style="color:#7aa2c8;">Low</small></div></div>';
+        let rows = '';
+        const badgeMap = {'CRITICAL':'badge-critical','HIGH':'badge-high','MEDIUM':'badge-medium','LOW':'badge-low'};
+        data.results.forEach(r => {
+            const badge = badgeMap[r.severity] || 'bg-secondary';
+            const url = r.url.length > 55 ? r.url.substring(0,55)+'...' : r.url;
+            rows += '<tr><td><a href="'+r.url+'" target="_blank" style="color:#38bdf8;font-size:0.78rem;">'+url+'</a></td><td>'+r.score+'</td><td><span class="badge '+badge+'">'+r.severity+'</span></td></tr>';
+        });
+        document.getElementById('resultTable').innerHTML = rows;
+        localStorage.removeItem('currentScanId');
+    });
+
+    socket.on('scan_error', function(data) {
+        if (data.scan_id !== currentScanId) return;
+        document.getElementById('scanStatusText').innerText = 'Scan selesai.';
+    });
+
+    function exportResult() {
+        if (currentScanId) window.location.href = '/export/' + currentScanId;
+    }
+    function exportPdf() {
+        if (currentScanId) window.location.href = '/export-pdf/' + currentScanId;
+    }
+
+    function loadDomainList() {
+        fetch('/api/domains')
+            .then(res => res.json())
+            .then(domains => {
+                const body = document.getElementById('domainListBody');
+                if (domains.length === 0) {
+                    body.innerHTML = '<small style="color:#7aa2c8;">Belum ada domain. <a href="/domains">Tambah di Domain Manager</a></small>';
+                    return;
+                }
+                body.innerHTML = domains.map(d =>
+                    '<div class="d-flex align-items-center justify-content-between p-1 rounded mb-1" style="cursor:pointer;border:1px solid #1e3a5f;" onclick="selectDomain(\''+d.domain+'\')">'+
+                    '<div><strong style="color:#38bdf8;font-size:0.85rem;">'+d.domain+'</strong>'+
+                    d.labels.map(l => '<span class="badge ms-1" style="background:'+l.color+';font-size:0.65rem;">'+l.name+'</span>').join('')+
+                    '</div><i class="bi bi-arrow-right-circle" style="color:#3b82f6;"></i></div>'
+                ).join('');
+            });
+    }
+
+    function selectDomain(domain) {
+        document.getElementById('domain').value = domain;
+        document.getElementById('domainList').classList.remove('show');
+    }
+</script>
+{% endblock %}
